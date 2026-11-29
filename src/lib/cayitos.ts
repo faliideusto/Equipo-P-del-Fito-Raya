@@ -2,6 +2,7 @@ import { currentAccount } from "./account-auth";
 import { playerLink } from "./account-profile";
 import { divisionOf } from "./club-division";
 import { getSnpCompetition, getSnpPlayer, getSnpTeam } from "./snp-service";
+import { withPendingWinRates } from "./pending-winrates";
 import { nextFixtureOf } from "./rival-preparation";
 import { canCheckLineups, canOpenCayitos, cayitoMembers, cayitoStats, sameName, type CayitoMember, type CayitoStats } from "@/domain/cayitos";
 
@@ -69,7 +70,7 @@ export async function loadCayitos(): Promise<CayitoStats[]> {
     try {
       const found = await findMember(member);
       if (!found) return cayitoStats(member, null, "No se encontró su ficha en SNP.");
-      const result = await getSnpPlayer(found.id, found.team || undefined);
+      const result = await withPendingWinRates(await getSnpPlayer(found.id, found.team || undefined));
       return { ...cayitoStats(member, result.data, result.data.statsError), snpTeam: found.team || null };
     } catch {
       return cayitoStats(member, null, "SNP no ha respondido. Vuelve a intentarlo en un rato.");

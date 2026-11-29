@@ -63,7 +63,8 @@ export function cayitoStats(member: CayitoMember, profile: SnpPlayerProfile | nu
   // The stored total covers every SNP group; older stored copies have no sets.
   const total = profile.winRates?.total ?? fromStats;
   const setsWon = total.setsWon ?? fromStats.setsWon ?? 0; const setsLost = total.setsLost ?? fromStats.setsLost ?? 0;
-  const season = playerWinRate(profile.stats);
+  // The stored winrates also count the club rounds SNP has not added to the history yet.
+  const season = profile.winRates?.current ?? playerWinRate(profile.stats);
   const list = results(profile.previousStats, profile.stats);
   const { streak, best } = streaks(list);
   const history = timeline([], profile.stats).map(round => round.points).filter((value): value is number => value !== null && value > 0);

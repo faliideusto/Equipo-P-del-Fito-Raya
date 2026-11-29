@@ -1,5 +1,6 @@
 import type { SnpPlayerProfile } from "@/domain/snp";
 import { formatWinRate } from "@/lib/format";
+import { CHALLENGE_ROUND } from "@/domain/rounds";
 
 export function PlayerWinRates({ player }: { player: SnpPlayerProfile }) {
   const metrics = [
@@ -14,6 +15,7 @@ export function PlayerWinRates({ player }: { player: SnpPlayerProfile }) {
       <span>{rate ? rate.decided ? `${rate.won} ganados · ${rate.lost} perdidos · ${rate.decided} con resultado` : "Sin partidos con resultado" : "Datos no disponibles"}</span>
     </div>)}</div>
     <p className="data-note account-stat-note">Victorias / partidos con resultado. El total suma el historial disponible en SNP: temporada actual y anterior. SNP no proporciona temporadas más antiguas en esta ficha.</p>
+    {player.pendingRounds?.length ? <p className="data-note account-stat-note">Incluye {player.pendingRounds.map(r => r === CHALLENGE_ROUND ? "los retos" : `la J${r}`).join(" y ")} con el resultado del acta del club, porque SNP todavía no ha actualizado su historial.</p> : null}
     {player.winRatesError && <p className="snp-warning" role="status">{player.winRatesError}</p>}
   </section>;
 }
