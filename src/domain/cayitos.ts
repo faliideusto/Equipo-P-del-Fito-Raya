@@ -1,5 +1,6 @@
 import type { SnpPlayerProfile, SnpPlayerStats } from "./snp";
-import { playerWinRate } from "./player-winrate";
+import { playerWinRate, type PendingRound } from "./player-winrate";
+import { byRound } from "./rounds";
 
 // The private "Ranking cayitos": four friends compared on their SNP numbers. Only the three
 // club players below can open it; Tomás plays for Top Bal Pádel Game B, in the Fito A division.
@@ -35,8 +36,13 @@ export type CayitoStats = {
   setsWon: number; setsLost: number; setRate: number | null;
   season: { played: number; won: number; lost: number; winRate: number | null };
   streak: { type: Result; count: number } | null; bestStreak: number; last: Result[];
+  // Club rounds counted from the acta or the app because SNP has not added them to the history yet.
+  provisionalRounds?: number[];
   error?: string;
 };
+// What SNP has not added to the history yet: the results of those rounds and, when there is only
+// one, the SNP ranking forecast after it (the same formula as the acta).
+export type CayitoPending = { rounds: PendingRound[]; points?: { before: number; after: number } | null };
 
 // Oldest first: last season's phases, then this season's, each round in order.
 export function timeline(previous: SnpPlayerStats[], current: SnpPlayerStats[]) {
@@ -56,7 +62,7 @@ export function streaks(list: Result[]) {
 }
 const rate = (a: number, b: number) => a + b ? a / (a + b) * 100 : null;
 
-export function cayitoStats(member: CayitoMember, profile: SnpPlayerProfile | null, error?: string): CayitoStats {
+export function cayitoStats(member: CayitoMember, profile: SnpPlayerProfile | null, error?: string, pending?: CayitoPending): CayitoStats {
   const empty: CayitoStats = { key: member.key, name: member.name, snpId: member.snpId ?? null, snpTeam: member.snpTeam ?? null, photoUrl: null, points: null, nationalRank: null, peak: null, trend: null, history: [], played: 0, won: 0, lost: 0, winRate: null, setsWon: 0, setsLost: 0, setRate: null, season: { played: 0, won: 0, lost: 0, winRate: null }, streak: null, bestStreak: 0, last: [], error };
   if (!profile) return empty;
   const fromStats = playerWinRate([...profile.stats, ...profile.previousStats]);
@@ -65,21 +71,27 @@ export function cayitoStats(member: CayitoMember, profile: SnpPlayerProfile | nu
   const setsWon = total.setsWon ?? fromStats.setsWon ?? 0; const setsLost = total.setsLost ?? fromStats.setsLost ?? 0;
   // The stored winrates also count the club rounds SNP has not added to the history yet.
   const season = profile.winRates?.current ?? playerWinRate(profile.stats);
-  const list = results(profile.previousStats, profile.stats);
+  const rounds = [...(pending?.rounds ?? [])].sort(byRound);
+  const forecast = pending?.points ?? null;
+  // The pending rounds go after SNP's history, a round's wins before its losses as in SNP's.
+  const list = [...results(profile.previousStats, profile.stats), ...rounds.flatMap(round => [...Array<Result>(round.won).fill("W"), ...Array<Result>(round.lost).fill("L")])];
   const { streak, best } = streaks(list);
-  const history = timeline([], profile.stats).map(round => round.points).filter((value): value is number => value !== null && value > 0);
-  const everything = [...timeline(profile.previousStats, profile.stats).map(round => round.points ?? 0), profile.points || 0];
+  const history = [...timeline([], profile.stats).map(round => round.points), forecast?.after ?? null].filter((value): value is number => value !== null && value > 0);
+  const points = forecast?.after ?? (profile.points || 0);
+  const everything = [...timeline(profile.previousStats, profile.stats).map(round => round.points ?? 0), profile.points || 0, points];
   const peak = Math.max(...everything);
-  // Change in the last round played: each round stores the ranking it left.
-  const trend = history.length > 1 ? history.at(-1)! - history.at(-2)! : null;
+  // Change in the last round played: each round stores the ranking it left. With a forecast, the
+  // change of that round from the ranking the player took into it.
+  const trend = forecast ? forecast.after - forecast.before : history.length > 1 ? history.at(-1)! - history.at(-2)! : null;
   return {
     ...empty, error: undefined, snpId: profile.id, name: member.name, photoUrl: profile.photoUrl ?? null,
-    points: profile.points || null, nationalRank: profile.nationalRank, peak: peak > 0 ? peak : null,
+    points: points || null, nationalRank: profile.nationalRank, peak: peak > 0 ? peak : null,
     trend, history,
     played: total.won + total.lost, won: total.won, lost: total.lost, winRate: total.percentage,
     setsWon, setsLost, setRate: rate(setsWon, setsLost),
     season: { played: season.won + season.lost, won: season.won, lost: season.lost, winRate: season.percentage },
     streak, bestStreak: best, last: list.slice(-5),
+    ...(rounds.length ? { provisionalRounds: rounds.map(round => round.round) } : {}),
   };
 }
 

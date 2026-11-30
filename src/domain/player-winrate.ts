@@ -44,8 +44,10 @@ export function pendingRounds(playerId: string, stats: SnpPlayerStats[], actas: 
   const seen = new Set<string>();
   const rounds: PendingRound[] = [];
   for (const { round, match, side } of actas) {
-    if (counted.has(roundLabel(round)) || seen.has(match.id)) continue;
-    seen.add(match.id);
+    // The same acta can come from both teams' lists: each side once.
+    const key = `${match.id}:${side}`;
+    if (counted.has(roundLabel(round)) || seen.has(key)) continue;
+    seen.add(key);
     const result: PendingRound = { round, won: 0, lost: 0, setsWon: 0, setsLost: 0 };
     for (const game of match.games) {
       if (!((side === 0 ? game.home : game.away) ?? []).some(p => p.id === playerId)) continue;

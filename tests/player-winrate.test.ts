@@ -52,3 +52,9 @@ test("rounds already in SNP, games without a winner and other players add nothin
   // A pending challenge match is labelled "Retos" by SNP.
   assert.deepEqual(pendingRounds("1", stats([["Retos", 0]]), recent), [{ round: 1000, won: 1, lost: 0, setsWon: 2, setsLost: 0 }]);
 });
+
+test("the same acta from both teams' lists counts the player's own side", () => {
+  const match = { ...acta("m6", [{ away: ["1"], sets: [[1, 6], [1, 6]] }]), games: [{ index: 0, homePlayers: [], awayPlayers: [], home: [{ id: "7", name: "7", photoUrl: null }], away: [{ id: "1", name: "1", photoUrl: null }], sets: [[1, 6], [1, 6]] as [number, number][] }] };
+  const recent = [{ round: 6, side: 1 as const, match }, { round: 6, side: 0 as const, match }];
+  assert.deepEqual(pendingRounds("7", stats([]), recent), [{ round: 6, won: 0, lost: 1, setsWon: 0, setsLost: 2 }]);
+});

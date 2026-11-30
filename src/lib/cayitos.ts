@@ -2,9 +2,12 @@ import { currentAccount } from "./account-auth";
 import { playerLink } from "./account-profile";
 import { divisionOf } from "./club-division";
 import { getSnpCompetition, getSnpPlayer, getSnpTeam } from "./snp-service";
-import { withPendingWinRates } from "./pending-winrates";
+import { pendingRankingForecast, recentClubActas, snpTeamActas, withPendingWinRates } from "./pending-winrates";
+import { sourceTeams } from "@/data/repository";
+import { pendingRounds, type RecentActa } from "@/domain/player-winrate";
+import type { SnpPlayerProfile } from "@/domain/snp";
 import { nextFixtureOf } from "./rival-preparation";
-import { canCheckLineups, canOpenCayitos, cayitoMembers, cayitoStats, sameName, type CayitoMember, type CayitoStats } from "@/domain/cayitos";
+import { canCheckLineups, canOpenCayitos, cayitoMembers, cayitoStats, sameName, type CayitoMember, type CayitoPending, type CayitoStats } from "@/domain/cayitos";
 
 type Access = { account: typeof currentAccount; link: (userId: string) => Promise<{ player_id: string } | null> };
 const defaults: Access = { account: currentAccount, link: playerLink };
@@ -65,13 +68,30 @@ async function findMember(member: CayitoMember): Promise<{ id: string; team: str
   return null;
 }
 
+// The rounds SNP has not added to a cayito's history yet: the club teams' recent actas and, for a
+// team outside the club (Tomás's), that team's own recent actas in its division.
+async function recentActas(team: string) {
+  const club = await recentClubActas().catch(() => []);
+  if (!team || Object.values(sourceTeams).includes(team)) return club;
+  const calendar = await getSnpCompetition({ division: await guestDivision() }).then(result => result.data.calendar).catch(() => []);
+  return [...club, ...await snpTeamActas(team, calendar).catch(() => [])];
+}
+async function pendingOf(playerId: string, profile: SnpPlayerProfile, actas: RecentActa[]): Promise<CayitoPending> {
+  const rounds = pendingRounds(playerId, profile.stats, actas);
+  // A forecast only for a single pending round: SNP's formula starts from the previous round's ranking.
+  const points = rounds.length === 1 ? await pendingRankingForecast(playerId, rounds[0], actas) : null;
+  return { rounds, points };
+}
+
 export async function loadCayitos(): Promise<CayitoStats[]> {
   return Promise.all(cayitoMembers.map(async member => {
     try {
       const found = await findMember(member);
       if (!found) return cayitoStats(member, null, "No se encontró su ficha en SNP.");
-      const result = await withPendingWinRates(await getSnpPlayer(found.id, found.team || undefined));
-      return { ...cayitoStats(member, result.data, result.data.statsError), snpTeam: found.team || null };
+      const actas = await recentActas(found.team);
+      const result = await withPendingWinRates(await getSnpPlayer(found.id, found.team || undefined), actas);
+      const pending = await pendingOf(found.id, result.data, actas).catch(() => undefined);
+      return { ...cayitoStats(member, result.data, result.data.statsError, pending), snpTeam: found.team || null };
     } catch {
       return cayitoStats(member, null, "SNP no ha respondido. Vuelve a intentarlo en un rato.");
     }

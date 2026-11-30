@@ -73,3 +73,18 @@ test("solo la cuenta de Tomás tiene creador de parejas, y solo en su equipo", a
   assert.equal(await canBuildGuestPairs("3343", async () => ({ id: "coach", role: "coach" }), own), false);
   assert.equal(await canBuildGuestPairs("3343", async () => null, own), false);
 });
+
+test("rounds SNP has not added yet count in the streak, the last results and the points", () => {
+  const profile = { id: "381423", name: "R", photoUrl: null, nationalRank: "1", zoneRank: null, points: 60000, groups: [], group: "20",
+    stats: [{ phase: "FASE REGULAR", played: 2, won: 1, lost: 1, setsWon: 2, setsLost: 2, jornadas: [{ label: "J1", points: 59000, played: 1, won: 1, lost: 0 }, { label: "J2", points: 60000, played: 1, won: 0, lost: 1 }] }],
+    previousStats: [] };
+  const row = cayitoStats(cayitoMembers[0], profile, undefined, { rounds: [{ round: 3, won: 1, lost: 0, setsWon: 2, setsLost: 0 }], points: { before: 60000, after: 61500 } });
+  assert.deepEqual(row.last, ["W", "L", "W"]);
+  assert.deepEqual(row.streak, { type: "W", count: 1 });
+  assert.equal(row.points, 61500); assert.equal(row.trend, 1500); assert.equal(row.peak, 61500);
+  assert.deepEqual(row.history, [59000, 60000, 61500]);
+  assert.deepEqual(row.provisionalRounds, [3]);
+  // Without a forecast the SNP points stay.
+  const plain = cayitoStats(cayitoMembers[0], profile, undefined, { rounds: [{ round: 3, won: 0, lost: 1, setsWon: 0, setsLost: 2 }] });
+  assert.equal(plain.points, 60000); assert.deepEqual(plain.streak, { type: "L", count: 2 });
+});
