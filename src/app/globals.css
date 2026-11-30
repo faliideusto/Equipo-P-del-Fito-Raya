@@ -4600,7 +4600,9 @@ small.hs-stats {display:block}
 .league-table tr.lt-own td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
 .league-table tr.lt-own .lt-pos,
 .league-table tr.lt-own .lt-pts { color: var(--accent); }
-.lt-record, .lt-dif { font-family: var(--font-mono); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lt-played, .lt-record, .lt-dif { font-family: var(--font-mono); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lt-played { color: var(--ink); }
+.lt-played-label { display: none; }
 .lt-v { color: var(--green); }
 .lt-d { color: var(--danger); }
 .lt-sep { color: var(--faint); margin: 0 3px; }
@@ -4647,6 +4649,9 @@ small.hs-stats {display:block}
   .league-table .lt-desktop { display: none; }
   .lt-mobile { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 10px; padding-left: 42px; }
   .lt-meta { display: flex; gap: 10px; align-items: center; }
+  .lt-mobile:has(.lt-meta) { flex-wrap: wrap; row-gap: 6px; }
+  .lt-played-label { display: inline; font-family: var(--font-mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
+  .lt-played-label .lt-played { font-size: 14px; color: var(--ink); }
   .league-table td { padding: 12px 8px; }
   .league-table .lt-pos { width: 30px; font-size: 19px; vertical-align: top; padding-top: 16px; }
   .league-table .lt-pts { width: 44px; font-size: 24px; vertical-align: top; padding-top: 16px; }
