@@ -8,7 +8,7 @@ import { SortHeader, useSortableRows } from "./sortable-table";
 const FORM_CLASS = { V: "win", D: "loss", E: "draw" } as const;
 const FORM_TITLE = { V: "Victoria", D: "Derrota", E: "Empate" } as const;
 
-// The full league table of the Clasificación tab: wins and losses, games difference, the last five
+// The full league table of the Clasificación tab: encounters played, wins and losses, games difference, the last five
 // encounters and the next one. On phones the extra columns fold under each team name.
 export function LeagueTable({ rows, division, form, next }: {
   rows: Standing[];
@@ -20,6 +20,7 @@ export function LeagueTable({ rows, division, form, next }: {
   const { sorted, sort, toggle } = useSortableRows(ranked, {
     rank: ({ rank }) => rank,
     team: ({ row }) => row.name,
+    played: ({ row }) => row.played,
     record: ({ row }) => row.played ? row.won - row.lost : null,
     difference: ({ row }) => row.played ? row.gameDifference : null,
     form: ({ row }) => formScore(form[row.teamId ?? ""] ?? []),
@@ -33,6 +34,7 @@ export function LeagueTable({ rows, division, form, next }: {
           <tr>
             <SortHeader column="rank" label="posición" {...header}>#</SortHeader>
             <SortHeader column="team" label="equipo" className="lt-left" {...header}>EQUIPO</SortHeader>
+            <SortHeader column="played" label="partidos jugados" {...header}>PJ</SortHeader>
             <SortHeader column="record" label="victorias menos derrotas" {...header}>V – D</SortHeader>
             <SortHeader column="difference" label="diferencia de juegos" {...header}>DIF. JUEGOS</SortHeader>
             <SortHeader column="form" label="últimos 5 (victorias)" {...header}>ÚLTIMOS 5</SortHeader>
@@ -45,6 +47,7 @@ export function LeagueTable({ rows, division, form, next }: {
             const id = row.teamId ?? "";
             const entries = form[id] ?? [];
             const upcoming = next[id] ?? null;
+            const played = <Played row={row} />;
             const record = <WinLoss row={row} />;
             const difference = <Difference row={row} />;
             return (
@@ -60,10 +63,11 @@ export function LeagueTable({ rows, division, form, next }: {
                   </Link>
                   <div className="lt-mobile">
                     <Form entries={entries} />
-                    <span className="lt-meta">{record}{difference}</span>
+                    <span className="lt-meta"><span className="lt-played-label">{played} PJ</span>{record}{difference}</span>
                   </div>
                   <div className="lt-mobile"><Next next={upcoming} /></div>
                 </td>
+                <td className="lt-desktop">{played}</td>
                 <td className="lt-desktop">{record}</td>
                 <td className="lt-desktop">{difference}</td>
                 <td className="lt-desktop"><Form entries={entries} scores /></td>
@@ -76,6 +80,7 @@ export function LeagueTable({ rows, division, form, next }: {
       </table>
       <p className="lt-legend">
         <span>Últimos 5: el más reciente a la derecha, incluye 1ª fase y retos</span>
+        <span>PJ y V – D: enfrentamientos de esta división según SNP, con 1ª fase y retos; quien llega de otra división trae sus puntos, no sus partidos</span>
         <span>Dif. juegos: desempata a igualdad de puntos</span>
       </p>
       {(rows.some(row => row.provisional) || Object.values(form).some(entries => entries.some(entry => entry.provisional))) && <p className="lt-legend">* Incluye enfrentamientos ya jugados que SNP todavía no ha cerrado, con los sets del acta y los resultados de la app. Provisional hasta que SNP publique.</p>}
@@ -87,6 +92,16 @@ export function LeagueTable({ rows, division, form, next }: {
 function formScore(entries: FormEntry[]) {
   if (!entries.length) return null;
   return entries.reduce((total, entry) => total + (entry.result === "V" ? 1 : entry.result === "E" ? 0.5 : 0), 0);
+}
+
+// Encounters SNP counts for the team in this division: won, lost and annulled.
+function Played({ row }: { row: Standing }) {
+  return (
+    <span className="lt-played" aria-label={`${row.played} ${row.played === 1 ? "partido jugado" : "partidos jugados"}`}>
+      {row.played}
+      {row.provisional && <span title="Incluye un resultado provisional">*</span>}
+    </span>
+  );
 }
 
 function WinLoss({ row }: { row: Standing }) {
