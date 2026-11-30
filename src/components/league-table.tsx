@@ -1,7 +1,9 @@
+"use client";
 import Link from "next/link";
 import type { Standing } from "@/domain/types";
 import { roundLabel, shortTeamName, signed, type FormEntry, type NextFixture } from "@/domain/league-table";
 import { TeamLogo } from "./team-logo";
+import { SortHeader, useSortableRows } from "./sortable-table";
 
 const FORM_CLASS = { V: "win", D: "loss", E: "draw" } as const;
 const FORM_TITLE = { V: "Victoria", D: "Derrota", E: "Empate" } as const;
@@ -14,22 +16,32 @@ export function LeagueTable({ rows, division, form, next }: {
   form: Record<string, FormEntry[]>;
   next: Record<string, NextFixture | null>;
 }) {
+  const ranked = rows.map((row, index) => ({ row, rank: index + 1 }));
+  const { sorted, sort, toggle } = useSortableRows(ranked, {
+    rank: ({ rank }) => rank,
+    team: ({ row }) => row.name,
+    record: ({ row }) => row.played ? row.won - row.lost : null,
+    difference: ({ row }) => row.played ? row.gameDifference : null,
+    form: ({ row }) => formScore(form[row.teamId ?? ""] ?? []),
+    points: ({ row }) => row.points,
+  }, { rank: "asc", team: "asc" });
+  const header = { sort, onSort: toggle };
   return (
     <section className="panel league-panel">
       <table className="league-table">
         <thead>
           <tr>
-            <th>#</th>
-            <th className="lt-left">EQUIPO</th>
-            <th>V – D</th>
-            <th>DIF. JUEGOS</th>
-            <th>ÚLTIMOS 5</th>
+            <SortHeader column="rank" label="posición" {...header}>#</SortHeader>
+            <SortHeader column="team" label="equipo" className="lt-left" {...header}>EQUIPO</SortHeader>
+            <SortHeader column="record" label="victorias menos derrotas" {...header}>V – D</SortHeader>
+            <SortHeader column="difference" label="diferencia de juegos" {...header}>DIF. JUEGOS</SortHeader>
+            <SortHeader column="form" label="últimos 5 (victorias)" {...header}>ÚLTIMOS 5</SortHeader>
             <th className="lt-left">PRÓXIMO</th>
-            <th>PTS</th>
+            <SortHeader column="points" label="puntos" {...header}>PTS</SortHeader>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => {
+          {sorted.map(({ row, rank }) => {
             const id = row.teamId ?? "";
             const entries = form[id] ?? [];
             const upcoming = next[id] ?? null;
@@ -37,7 +49,7 @@ export function LeagueTable({ rows, division, form, next }: {
             const difference = <Difference row={row} />;
             return (
               <tr key={row.name} className={row.own ? "lt-own" : undefined}>
-                <td className="lt-pos">{i + 1}</td>
+                <td className="lt-pos">{rank}</td>
                 <td className="lt-team-cell">
                   <Link href={row.teamId ? `/competicion/equipos/${row.teamId}${division ? `?division=${division}` : ""}` : "/competicion"} className="lt-team">
                     <TeamLogo name={row.name} />
@@ -69,6 +81,12 @@ export function LeagueTable({ rows, division, form, next }: {
       {(rows.some(row => row.provisional) || Object.values(form).some(entries => entries.some(entry => entry.provisional))) && <p className="lt-legend">* Incluye enfrentamientos ya jugados que SNP todavía no ha cerrado, con los sets del acta y los resultados de la app. Provisional hasta que SNP publique.</p>}
     </section>
   );
+}
+
+// Recent form as one number to sort by: a win counts 1, a draw half, a loss nothing.
+function formScore(entries: FormEntry[]) {
+  if (!entries.length) return null;
+  return entries.reduce((total, entry) => total + (entry.result === "V" ? 1 : entry.result === "E" ? 0.5 : 0), 0);
 }
 
 function WinLoss({ row }: { row: Standing }) {

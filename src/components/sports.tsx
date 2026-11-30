@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
-import type { Fixture, Standing, Team } from "@/domain/types";
+import type { Fixture, Team } from "@/domain/types";
 import { fixtureScore } from "@/domain/rules";
 import { formatDate, formatTime } from "@/lib/format";
 import { TeamLogo } from "./team-logo";
@@ -31,49 +31,7 @@ export function PageHeading({
     </div>
   );
 }
-export function StandingsTable({ rows, division, compact = false, ownLabel = "NOSOTROS" }: { rows: Standing[]; division?: string; compact?: boolean; ownLabel?: string }) {
-  return (
-    <div className="table-scroll">
-      <table className={`standings ${compact ? "compact" : ""}`}>
-        <thead>
-          <tr>
-            <th>POS.</th>
-            <th>EQUIPO</th>
-            <th>PJ</th>
-            <th>V</th>
-            <th>D</th>
-            <th>PTS</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={row.name} className={row.own ? "own-team" : ""}>
-              <td>
-                <span className="rank">{i + 1}</span>
-              </td>
-              <td>
-                <Link href={row.teamId?`/competicion/equipos/${row.teamId}${division ? `?division=${division}` : ""}`:"/competicion"} className="standing-team">
-                  <TeamLogo name={row.name} />
-                  <span>
-                    {row.name}
-                    {row.own && <span className="you-badge">{ownLabel}</span>}
-                  </span>
-                </Link>
-              </td>
-              <td>{row.played}{row.provisional && <span title="Incluye un resultado provisional">*</span>}</td>
-              <td>{row.won}</td>
-              <td>{row.lost}</td>
-              <td>
-                <strong>{row.points}</strong>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {rows.some(row => row.provisional) && <p className="data-note">* Incluye enfrentamientos ya jugados que SNP todavía no ha cerrado, con los sets del acta y los resultados de la app. Provisional hasta que SNP publique.</p>}
-    </div>
-  );
-}
+export { StandingsTable } from "./standings-table";
 export function FixtureCard({
   fixture,
   team,
