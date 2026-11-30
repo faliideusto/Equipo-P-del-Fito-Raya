@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Crown, Flame, Snowflake, TrendingDown, TrendingUp } from "lucide-react";
 import { PlayerAvatar } from "./player-avatar";
+import { CHALLENGE_ROUND } from "@/domain/rounds";
 import { crowns, sortCayitos, type CayitoSort, type CayitoStats } from "@/domain/cayitos";
 
 const sorts: { id: CayitoSort; label: string }[] = [
@@ -15,6 +16,7 @@ const sorts: { id: CayitoSort; label: string }[] = [
 const number = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
 const pct = (value: number | null) => value === null ? "—" : `${Math.round(value)}%`;
 const signed = (value: number) => value > 0 ? `+${value}` : String(value);
+const roundsText = (rounds: number[]) => rounds.map(round => round === CHALLENGE_ROUND ? "retos" : `J${round}`).join(" y ");
 const firstName = (name: string) => name.split(" ")[0];
 const href = (row: CayitoStats) => row.snpId ? `/competicion/jugadores/${row.snpId}${row.snpTeam ? `?equipo=${row.snpTeam}` : ""}` : null;
 
@@ -47,7 +49,7 @@ function Card({ row, rank, crowned }: { row: CayitoStats; rank: number; crowned:
         </div>
         <div className="cayito-points">
           <strong>{row.points ? number.format(row.points) : "—"}</strong>
-          <small>Puntos SNP</small>
+          <small>{row.provisionalRounds?.length ? `Con ${roundsText(row.provisionalRounds)} provisional` : "Puntos SNP"}</small>
           {row.trend !== null && Math.round(row.trend) !== 0 && <span className={row.trend > 0 ? "up" : "down"}>{row.trend > 0 ? <TrendingUp size={12}/> : <TrendingDown size={12}/>}{signed(Math.round(row.trend))}</span>}
         </div>
       </header>
@@ -131,7 +133,7 @@ export function CayitosRanking({ rows, updatedAt }: { rows: CayitoStats[]; updat
         {sorted.map((row, index) => <Card key={row.key} row={row} rank={index + 1} crowned={labels(row)}/>)}
       </div>
       <Compare rows={sorted}/>
-      <p className="cayito-note">Winrate, partidos y sets cuentan todo el historial SNP (esta temporada y la anterior, en todos los grupos). «Temporada» es solo la actual. Datos de SNP del {new Date(updatedAt).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}.</p>
+      <p className="cayito-note">Winrate, partidos y sets cuentan todo el historial SNP (esta temporada y la anterior, en todos los grupos). «Temporada» es solo la actual. Mientras SNP no suma una jornada ya jugada a su historial, sus partidos cuentan con el resultado del acta o de la app, y los puntos, la tendencia y la gráfica usan la previsión de puntos SNP de esa jornada (la misma fórmula que el acta). Datos de SNP del {new Date(updatedAt).toLocaleString("es-ES", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })}.</p>
     </>
   );
 }
