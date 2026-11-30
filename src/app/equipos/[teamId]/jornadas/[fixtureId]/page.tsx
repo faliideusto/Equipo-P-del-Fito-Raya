@@ -44,7 +44,7 @@ export default async function FixturePage({params}:{params:Promise<{teamId:TeamI
   const wallet=walletKind==="lineup"&&<WalletNotify teamId={teamId} fixtureId={fixtureId} match={{round:fixture.round,opponent:fixture.opponent,date:fixture.date,home:fixture.home,venue}} players={roster} publishedPairs={editable} availability={availability}/>;
   if(result){
     const provisional=await fixtureProvisional(link&&user?user.id:null,link?.player_id??null,teamId,fixture,result.data,teams.includes(teamId));
-    return <MatchdaySlide fixtureId={fixtureId}><SnpMatchView result={result} nav={nav} provisional={provisional} venue={venue} teamQuery={`division=${await clubDivision(teamId)}`}/>{card}{wallet}</MatchdaySlide>;
+    return <MatchdaySlide fixtureId={fixtureId}><SnpMatchView result={result} nav={nav} provisional={provisional} teamQuery={`division=${await clubDivision(teamId)}`}/>{card}{wallet}</MatchdaySlide>;
   }
   return <MatchdaySlide fixtureId={fixtureId}>{nav}<PageHeading eyebrow={`JORNADA ${fixture.round}`} title={fixture.opponent} text="El acta no está disponible en esta consulta."/><section className="panel connection-panel"><p>SNP no ha permitido consultar las parejas y los sets. Vuelve a intentarlo más tarde.</p><Link href={`/equipos/${teamId}/parejas`} className="button secondary">Preparar parejas</Link></section>{card}{wallet}</MatchdaySlide>;
 }
