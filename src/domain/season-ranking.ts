@@ -1,9 +1,18 @@
-import type { Player } from "./types";
-import type { SnpMatch } from "./snp";
+import type { Player, TeamId } from "./types";
+import type { SnpMatch, SnpMatchPlayer } from "./snp";
 import { matchValue } from "./rules";
 
-export function seasonRanking(players: Player[], matches: { match: SnpMatch; side: 0 | 1 }[]) {
-  const rows = players.map(player => ({ player, played: 0, won: 0, lost: 0, setsWon: 0, setsLost: 0, points: 0 }));
+type Row = { player: Player; played: number; won: number; lost: number; setsWon: number; setsLost: number; points: number };
+const blank = (player: Player): Row => ({ player, played: 0, won: 0, lost: 0, setsWon: 0, setsLost: 0, points: 0 });
+const key = (name: string) => name.trim().toLocaleLowerCase("es");
+
+// Players who appear on the club's side of an acta but not in the current
+// roster (they left or were never registered here) get their own row, so their
+// games still show in the ranking. Only ambiguous or empty names stay unassigned.
+export function seasonRanking(players: Player[], matches: { match: SnpMatch; side: 0 | 1 }[], teamId: TeamId = players[0]?.teamId ?? "a") {
+  const rows = players.map(blank);
+  const guest = (name: string, person: SnpMatchPlayer | undefined, sourceTeamId: string | undefined): Row =>
+    blank({ id: `${teamId}-${person?.id || "nombre-" + key(name).replace(/\s+/g, "-")}`, sourceId: person?.id || undefined, sourceTeamId, name, teamId, points: null, position: null, photoUrl: person?.photoUrl ?? null });
   const seen = new Set<string>();
   let unassigned = 0;
   for (const { match, side } of matches) {
@@ -18,10 +27,13 @@ export function seasonRanking(players: Player[], matches: { match: SnpMatch; sid
       const names = side === 0 ? game.homePlayers : game.awayPlayers;
       const assigned = new Set<string>();
       for (let i = 0; i < names.length; i++) {
-        const id = people?.[i]?.id;
-        const candidates = rows.filter(row => id ? row.player.sourceId === id : row.player.name.trim().toLocaleLowerCase("es") === names[i].trim().toLocaleLowerCase("es"));
-        if (candidates.length !== 1) { unassigned++; continue; }
-        const row = candidates[0];
+        const person = people?.[i];
+        const id = person?.id;
+        const name = person?.name || names[i] || "";
+        const candidates = rows.filter(row => id ? row.player.sourceId === id : key(row.player.name) === key(name));
+        if (candidates.length > 1 || (!candidates.length && !id && !key(name))) { unassigned++; continue; }
+        let row = candidates[0];
+        if (!row) { row = guest(name, person, match.teamIds?.[side] || undefined); rows.push(row); }
         if (assigned.has(row.player.id)) continue;
         assigned.add(row.player.id);
         row.played++; row.setsWon += setsWon; row.setsLost += setsLost;

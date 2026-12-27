@@ -17,9 +17,18 @@ test("Loss counts sets without points; unresolved games do not count", () => {
   const { rows } = seasonRanking(players, [{ match: loss, side: 1 }, { match: pending, side: 1 }]);
   for (const row of rows) assert.deepEqual([row.played, row.won, row.lost, row.setsWon, row.setsLost, row.points], [1, 0, 1, 0, 2, 0]);
 });
-test("Different team roster never inherits another team's statistics", () => {
-  const other = players.map(p => ({ ...p, sourceId: `b${p.sourceId}` }));
-  const { rows, unassigned } = seasonRanking(other, [{ match, side: 1 }]);
+test("Players missing from the roster get their own row instead of inheriting someone else's", () => {
+  const other: Player[] = players.map(p => ({ ...p, sourceId: `b${p.sourceId}` }));
+  const { rows, unassigned } = seasonRanking(other, [{ match: { ...match, teamIds: ["900", "803902"] }, side: 1 }], "b");
+  assert.equal(unassigned, 0);
+  for (const p of other) assert.equal(rows.find(row => row.player === p)!.played, 0);
+  const guests = rows.filter(row => !other.includes(row.player));
+  assert.deepEqual(guests.map(row => [row.player.id, row.player.sourceId, row.player.sourceTeamId, row.player.teamId, row.played, row.points]).sort(), [["b-1", "1", "803902", "b", 1, 3], ["b-2", "2", "803902", "b", 1, 3]]);
+});
+test("Ambiguous names stay unassigned", () => {
+  const twins = players.map(p => ({ ...p, name: "Mismo Nombre" }));
+  const byName = { ...match, games: [{ ...match.games[0], away: undefined, awayPlayers: ["Mismo Nombre", "Mismo Nombre"] }] };
+  const { rows, unassigned } = seasonRanking(twins, [{ match: byName, side: 1 }]);
   assert.equal(unassigned, 2);
-  assert.ok(rows.every(row => row.points === 0 && row.played === 0));
+  assert.equal(rows.length, 2);
 });
