@@ -22,6 +22,6 @@ export async function loadSeasonRanking(teamId: TeamId, players?: Player[], now 
   // Played fixtures that SNP has not closed yet count with the results and the lineup of the app.
   const provisional = (await Promise.all(unpublishedFixtures(fixtures, now).map(f => provisionalMatch(teamId, f, roster).catch(() => null)))).filter(p => p !== null);
   for (const p of provisional) matches.push({ match: p.match, side: p.side });
-  const { rows, unassigned } = seasonRanking(roster, matches);
+  const { rows, unassigned } = seasonRanking(roster, matches, teamId);
   return { rows, unassigned, unavailable, saved, consulted: matches.length - provisional.length, completed: completed.length, provisionalRounds: provisional.map(p => p.fixture.round) };
 }
